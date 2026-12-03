@@ -360,7 +360,7 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 36px; font-size: 14p
 
   <section class="try wrap" id="try" aria-labelledby="try-h">
     <h2 id="try-h">Is your agent ready to ship?</h2>
-    <p class="lede">Tick what is true for your agent. This runs the same twelve rules as <a href="https://github.com/amir-sohel-builds/agent-skills/tree/main/skills/agent-launch-readiness" target="_blank" rel="noopener">agent-launch-readiness</a>, right here in your browser. Nothing leaves your device.</p>
+    <p class="lede">Tick what is true for your agent. This runs the same thirteen rules as <a href="https://github.com/amir-sohel-builds/agent-skills/tree/main/skills/agent-launch-readiness" target="_blank" rel="noopener">agent-launch-readiness</a>, right here in your browser. Nothing leaves your device.</p>
     <div class="presets">
       <button type="button" data-preset="bad">Load a risky agent</button>
       <button type="button" data-preset="good">Load a ready agent</button>
@@ -377,6 +377,7 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 36px; font-size: 14p
         <div class="row"><label class="chk"><input type="checkbox" id="f-writes">It has actions that write or change things</label><div class="sub" id="writebox" hidden><label class="fld">Which actions, comma separated<input type="text" id="f-actions" autocomplete="off" placeholder="Issue refund, Post to channel"></label><label class="chk"><input type="checkbox" id="f-approval">Every one needs a human to approve first</label></div></div>
         <div class="row"><label class="chk"><input type="checkbox" id="f-caller">It runs with the caller&rsquo;s permissions, not a shared credential</label><label class="chk"><input type="checkbox" id="f-obs">Logs and traces are on</label></div>
         <div class="row"><label class="chk"><input type="checkbox" id="f-pii">It handles personal data</label><div class="sub" id="piibox" hidden><label class="chk"><input type="checkbox" id="f-piidone">Privacy review is done</label></div></div>
+        <div class="row"><label class="chk"><input type="checkbox" id="f-untrusted">It reads content it does not control (emails, tickets, web pages, uploads)</label><div class="sub" id="injbox" hidden><label class="chk"><input type="checkbox" id="f-injtested">It was tested against prompt injection</label></div></div>
         <div class="row"><label class="fld">Escalation contact (optional)<input type="text" id="f-esc" autocomplete="off"></label></div>
       </form>
       <div class="try-out">
@@ -506,7 +507,9 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 36px; font-size: 14p
       ["A9", "Write actions need human approval", unapproved.length === 0, "no human approval on: " + unapproved.join(", ")],
       ["A10", "Runs with the caller's permissions", spec.runs_as_caller === true, "runs on a shared credential"],
       ["A11", "Logs and traces are on", spec.observability === true, "no logs or traces"],
-      ["A12", "Privacy reviewed when personal data is handled", spec.handles_pii !== true || spec.pii_review_done === true, "handles personal data, privacy review not done"]
+      ["A12", "Privacy reviewed when personal data is handled", spec.handles_pii !== true || spec.pii_review_done === true, "handles personal data, privacy review not done"],
+      ["A13", "Tested against prompt injection when it reads untrusted content", spec.reads_untrusted_content === false || spec.injection_tested === true,
+        spec.reads_untrusted_content == null ? "not answered: does it read untrusted content?" : "reads untrusted content, no prompt-injection testing"]
     ];
     var blocking = checks.filter(function (c) { return !c[2]; });
     var warnings = [];
@@ -543,7 +546,8 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 36px; font-size: 14p
       rollback: { one_step: $("f-onestep").checked, prompt_versioned: $("f-versioned").checked },
       cost_cap_monthly: $("f-cap").value, actions: actions,
       runs_as_caller: $("f-caller").checked, observability: $("f-obs").checked,
-      handles_pii: $("f-pii").checked, pii_review_done: $("f-piidone").checked, escalation_contact: $("f-esc").value
+      handles_pii: $("f-pii").checked, pii_review_done: $("f-piidone").checked,
+      reads_untrusted_content: $("f-untrusted").checked, injection_tested: $("f-injtested").checked, escalation_contact: $("f-esc").value
     };
   }
   function writeForm(s) {
@@ -556,12 +560,14 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 36px; font-size: 14p
     $("f-writes").checked = acts.length > 0; $("f-actions").value = acts.map(function (a) { return a.name; }).join(", ");
     $("f-approval").checked = acts.length > 0 && acts.every(function (a) { return a.human_approval === true; });
     $("f-caller").checked = !!s.runs_as_caller; $("f-obs").checked = !!s.observability;
-    $("f-pii").checked = !!s.handles_pii; $("f-piidone").checked = !!s.pii_review_done; $("f-esc").value = s.escalation_contact || "";
+    $("f-pii").checked = !!s.handles_pii; $("f-piidone").checked = !!s.pii_review_done;
+    $("f-untrusted").checked = !!s.reads_untrusted_content; $("f-injtested").checked = !!s.injection_tested; $("f-esc").value = s.escalation_contact || "";
     update();
   }
   function update() {
     $("writebox").hidden = !$("f-writes").checked;
     $("piibox").hidden = !$("f-pii").checked;
+    $("injbox").hidden = !$("f-untrusted").checked;
     var r = render(readForm()), pre = $("out");
     pre.textContent = "";
     r.lines.forEach(function (ln, i) {
@@ -576,11 +582,11 @@ footer { border-top: 1px solid var(--rule); padding: 24px 0 36px; font-size: 14p
       sp.textContent = ln + (i < r.lines.length - 1 ? "\n" : "");
       pre.appendChild(sp);
     });
-    $("chip").textContent = r.verdict === "GO" ? "GO. All twelve checks pass." : "NO-GO. " + r.blocking + " blocking";
+    $("chip").textContent = r.verdict === "GO" ? "GO. All thirteen checks pass." : "NO-GO. " + r.blocking + " blocking";
   }
   var PRESETS = {
-    bad: {"name":"Support answer bot","owner":"","sources":["Help center","Runbooks"],"refuses_without_source":false,"eval":{"suite":true,"pass_rate":84,"threshold":90},"rollback":{"one_step":true,"prompt_versioned":false},"cost_cap_monthly":0,"actions":[{"name":"Issue refund","writes":true,"human_approval":false},{"name":"Look up order","writes":false}],"runs_as_caller":false,"observability":true,"handles_pii":true,"pii_review_done":false,"escalation_contact":""},
-    good: {"name":"Change summary agent","owner":"Priya","sources":["Release notes","Jira tickets"],"refuses_without_source":true,"eval":{"suite":true,"pass_rate":94,"threshold":90},"rollback":{"one_step":true,"prompt_versioned":true},"cost_cap_monthly":400,"actions":[{"name":"Post summary to channel","writes":true,"human_approval":true}],"runs_as_caller":true,"observability":true,"handles_pii":false,"pii_review_done":false,"escalation_contact":"Priya, on call"},
+    bad: {"name":"Support answer bot","owner":"","sources":["Help center","Runbooks"],"refuses_without_source":false,"eval":{"suite":true,"pass_rate":84,"threshold":90},"rollback":{"one_step":true,"prompt_versioned":false},"cost_cap_monthly":0,"actions":[{"name":"Issue refund","writes":true,"human_approval":false},{"name":"Look up order","writes":false}],"runs_as_caller":false,"observability":true,"handles_pii":true,"pii_review_done":false,"reads_untrusted_content":true,"injection_tested":false,"escalation_contact":""},
+    good: {"name":"Change summary agent","owner":"Priya","sources":["Release notes","Jira tickets"],"refuses_without_source":true,"eval":{"suite":true,"pass_rate":94,"threshold":90},"rollback":{"one_step":true,"prompt_versioned":true},"cost_cap_monthly":400,"actions":[{"name":"Post summary to channel","writes":true,"human_approval":true}],"runs_as_caller":true,"observability":true,"handles_pii":false,"pii_review_done":false,"reads_untrusted_content":true,"injection_tested":true,"escalation_contact":"Priya, on call"},
     blank: {}
   };
   document.querySelectorAll("[data-preset]").forEach(function (b) {
