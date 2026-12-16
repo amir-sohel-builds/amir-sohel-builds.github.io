@@ -25,6 +25,7 @@ I lead the agentic AI platform behind HBO Max, from the first prototype to dozen
 
 - **Overview**: where I started, what I do now, and how I work
 - **Work**: three programs, with the problem, the work, and the result
+- **Open source**: agent-skills, the live launch gate, and Systems, an interactive way to learn system design
 - **Skills**: the platform in production, source-first guardrails, the agent library, and reporting that runs itself
 - **Notes**: short writing on running agents in production
 - **Contact**: email, LinkedIn, GitHub, and my resume
