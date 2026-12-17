@@ -17,7 +17,7 @@ I lead the agentic AI platform behind HBO Max, from the first prototype to dozen
 
 - **140M+ subscribers** on the platform my work supports
 - **43% cloud spend cut** in a year, with no customer impact
-- **99.995% uptime** on peak premiere nights
+- **99.9% uptime** on peak premiere nights
 - **Deployments from three days to under four hours**, with one-click rollbacks
 - **Dozens of agents live in production**, eval-gated and safe to run
 
